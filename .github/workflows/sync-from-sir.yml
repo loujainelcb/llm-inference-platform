@@ -1,0 +1,43 @@
+name: Sync from SIR
+
+on:
+  schedule:
+    - cron: '0 0 * * *'  # Chaque jour à minuit
+  workflow_dispatch:  # Permet de déclencher manuellement
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      
+    steps:
+      - name: Checkout litellm-gateway
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+
+      - name: Add SIR remote
+        run: |
+          git remote add sir https://github.com/kenzabouaine-a11y/SIR---Plateforme-d-inf-rence-mutualis-e.git || true
+
+      - name: Fetch from SIR
+        run: git fetch sir main
+
+      - name: Merge SIR changes
+        run: |
+          if git merge-base --is-ancestor sir/main HEAD; then
+            echo "SIR is already merged"
+          else
+            git merge sir/main --no-edit -m "🔄 Sync from SIR (kenzabouaine-a11y)"
+          fi
+
+      - name: Push to litellm-gateway
+        run: git push origin main
+        continue-on-error: true
